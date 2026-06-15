@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Implementation Command Center — Preview</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <style> body { font-family: 'Inter', system-ui, sans-serif; } </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useMemo } = React;
+
+    /* ---------------- inline lucide-style icons ---------------- */
+    const ICONS = {
+      Building2: `<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4M10 10h4M10 14h4M10 18h4"/>`,
+      Database: `<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5"/><path d="M3 12a9 3 0 0 0 18 0"/>`,
+      Mail: `<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 5L2 7"/>`,
+      Package: `<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" y1="22" x2="12" y2="12"/>`,
+      ShieldCheck: `<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>`,
+      FileText: `<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/>`,
+      ListChecks: `<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/>`,
+      BarChart3: `<path d="M3 3v18h18"/><path d="M18 17V9M13 17V5M8 17v-3"/>`,
+      Globe: `<circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>`,
+      Calendar: `<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>`,
+      CalendarDays: `<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>`,
+      Users: `<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>`,
+      CheckCircle2: `<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>`,
+      Circle: `<circle cx="12" cy="12" r="10"/>`,
+      Clock: `<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>`,
+      ChevronRight: `<polyline points="9 18 15 12 9 6"/>`,
+      ArrowRight: `<line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>`,
+      AlertCircle: `<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>`,
+      MessageSquare: `<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>`,
+      Sparkles: `<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/>`,
+      Settings: `<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>`,
+      Hash: `<line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/>`,
+      Layers: `<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>`,
+      Bell: `<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>`,
+      Check: `<polyline points="20 6 9 17 4 12"/>`,
+      X: `<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>`,
+      Plus: `<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>`,
+      Send: `<line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>`,
+      RefreshCw: `<polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>`,
+    };
+    const mk = (name) => ({ size = 16, className = "" }) =>
+      React.createElement("svg", {
+        width: size, height: size, viewBox: "0 0 24 24", fill: "none",
+        stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round",
+        className, dangerouslySetInnerHTML: { __html: ICONS[name] },
+      });
+    const Building2 = mk("Building2"), Database = mk("Database"), Mail = mk("Mail"), Package = mk("Package"),
+      ShieldCheck = mk("ShieldCheck"), FileText = mk("FileText"), ListChecks = mk("ListChecks"), BarChart3 = mk("BarChart3"),
+      Globe = mk("Globe"), Calendar = mk("Calendar"), CalendarDays = mk("CalendarDays"), Users = mk("Users"),
+      CheckCircle2 = mk("CheckCircle2"), Circle = mk("Circle"), Clock = mk("Clock"), ChevronRight = mk("ChevronRight"),
+      ArrowRight = mk("ArrowRight"), AlertCircle = mk("AlertCircle"), MessageSquare = mk("MessageSquare"),
+      Sparkles = mk("Sparkles"), Settings = mk("Settings"), Hash = mk("Hash"), Layers = mk("Layers"),
+      Bell = mk("Bell"), Check = mk("Check"), X = mk("X"), Plus = mk("Plus"), Send = mk("Send"), RefreshCw = mk("RefreshCw");
+
+    /* =================================================================== */
+    /* SHARED SCHEDULING MODULE (used by both PS and Customer views)       */
+    /* =================================================================== */
+    const TZ = { ps: "Asia/Kolkata", customer: "America/New_York" };
+    const TZLABEL = { ps: "IST", customer: "ET" };
+    const WHO = { ps: "Auditoria PS", customer: "Netflix" };
+    const MEETING_TYPES = ["Kickoff Sync", "Discovery Session — AP Invoices", "Discovery Session — AP Helpdesk", "Configuration Review", "Mailbox Architecture Walkthrough", "SIT Walkthrough", "UAT Kickoff", "Go-Live Readiness", "Hypercare Check-in"];
+    const fmtSlot = (dt, tz) => new Date(dt).toLocaleString("en-US", { timeZone: tz, weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+    let _idc = 100; const nid = () => "x" + (++_idc);
+    const STATUS_META = {
+      proposed: { label: "Awaiting response", cls: "bg-amber-100 text-amber-700" },
+      accepted_pending_ack: { label: "Pending confirmation", cls: "bg-blue-100 text-blue-700" },
+      confirmed: { label: "Confirmed", cls: "bg-green-100 text-green-700" },
+      declined: { label: "Declined", cls: "bg-slate-200 text-slate-500" },
+    };
+    const SCHED_SEED = [
+      { id: "r1", title: "Configuration Review", duration: 45, proposer: "ps", status: "proposed", actor: "customer", acceptance: null, confirmedSlot: null,
+        slots: [{ id: "s1", dt: "2026-06-17T13:00:00Z", by: "ps", state: "open" }, { id: "s2", dt: "2026-06-18T14:30:00Z", by: "ps", state: "open" }, { id: "s3", dt: "2026-06-19T13:30:00Z", by: "ps", state: "open" }] },
+      { id: "r2", title: "Mailbox Architecture Walkthrough", duration: 30, proposer: "ps", status: "accepted_pending_ack", actor: "ps", acceptance: { slotId: "s5", by: "customer" }, confirmedSlot: null,
+        slots: [{ id: "s4", dt: "2026-06-16T13:00:00Z", by: "ps", state: "rejected" }, { id: "s5", dt: "2026-06-18T13:00:00Z", by: "ps", state: "open" }] },
+      { id: "r3", title: "Kickoff Sync", duration: 60, proposer: "ps", status: "confirmed", actor: null, acceptance: { slotId: "s6", by: "customer" }, confirmedSlot: "s6",
+        slots: [{ id: "s6", dt: "2026-06-15T13:00:00Z", by: "ps", state: "open" }] },
+    ];
+
+    function SlotTimes({ dt, role }) {
+      const mine = role, other = role === "ps" ? "customer" : "ps";
+      return (<div className="leading-tight"><div className="text-sm font-medium text-slate-800">{fmtSlot(dt, TZ[mine])} <span className="text-xs font-normal text-slate-400">{TZLABEL[mine]}</span></div><div className="text-xs text-slate-400">{fmtSlot(dt, TZ[other])} {TZLABEL[other]} · {WHO[other]}</div></div>);
+    }
+
+    function NewMeeting({ onCreate }) {
+      const [title, setTitle] = useState("Configuration Review");
+      const [duration, setDuration] = useState(45);
+      const [slots, setSlots] = useState([]);
+      const [pick, setPick] = useState("");
+      const add = () => { if (!pick) return; setSlots((s) => [...s, { id: nid(), dt: new Date(pick).toISOString(), by: "ps", state: "open" }]); setPick(""); };
+      const send = () => { if (!slots.length) return; onCreate({ id: nid(), title, duration: Number(duration), proposer: "ps", status: "proposed", actor: "customer", acceptance: null, confirmedSlot: null, slots }); setSlots([]); };
+      return (
+        <div className="mb-4 rounded-xl border border-teal-200 bg-teal-50/40 p-5">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="sm:col-span-2"><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Meeting</label><select value={title} onChange={(e) => setTitle(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500">{MEETING_TYPES.map((t) => <option key={t}>{t}</option>)}</select></div>
+            <div><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Duration (min)</label><input type="number" value={duration} onChange={(e) => setDuration(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500" /></div>
+          </div>
+          <label className="mb-1 mt-3 block text-xs font-semibold uppercase tracking-wide text-slate-500">Add your free slots</label>
+          <div className="flex gap-2"><input type="datetime-local" value={pick} onChange={(e) => setPick(e.target.value)} className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500" /><button onClick={add} className="flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"><Plus size={14} /> Add</button></div>
+          {slots.length > 0 && <div className="mt-3 space-y-1.5">{slots.map((s) => (<div key={s.id} className="flex items-center justify-between rounded-lg bg-white px-3 py-2"><SlotTimes dt={s.dt} role="ps" /><button onClick={() => setSlots((arr) => arr.filter((x) => x.id !== s.id))} className="text-slate-400 hover:text-red-500"><X size={15} /></button></div>))}</div>}
+          <button onClick={send} disabled={!slots.length} className={"mt-4 flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white " + (!slots.length ? "bg-slate-300" : "bg-teal-600 hover:bg-teal-700")}><Send size={14} /> Send to customer</button>
+        </div>
+      );
+    }
+
+    function RequestCard({ r, role, other, composing, onCompose, actions }) {
+      const meta = STATUS_META[r.status];
+      const iAct = r.actor === role;
+      const openSlots = r.slots.filter((s) => s.state === "open");
+      const confirmed = r.slots.find((s) => s.id === r.confirmedSlot);
+      const accepted = r.acceptance ? r.slots.find((s) => s.id === r.acceptance.slotId) : null;
+      const [pick, setPick] = useState("");
+      return (
+        <div className={"rounded-xl border bg-white " + (iAct ? "border-amber-300 ring-1 ring-amber-100" : "border-slate-200")}>
+          <div className="flex items-start justify-between border-b border-slate-100 px-5 py-3.5">
+            <div className="flex items-center gap-2.5"><CalendarDays size={18} className="text-slate-400" /><div><div className="text-sm font-semibold text-slate-900">{r.title}</div><div className="text-xs text-slate-400">{r.duration} min · proposed by {WHO[r.proposer]}</div></div></div>
+            <span className={"rounded-full px-2.5 py-0.5 text-xs font-medium " + meta.cls}>{meta.label}</span>
+          </div>
+          <div className="px-5 py-4">
+            {r.status === "confirmed" && confirmed && <div className="flex items-center gap-3 rounded-lg bg-green-50 px-4 py-3"><CheckCircle2 size={18} className="text-green-600" /><SlotTimes dt={confirmed.dt} role={role} /></div>}
+            {r.status === "declined" && <p className="text-sm text-slate-400">This request was declined.</p>}
+            {r.status === "accepted_pending_ack" && accepted && (<div>
+              <div className="mb-3 flex items-center gap-3 rounded-lg bg-blue-50 px-4 py-3"><Clock size={18} className="text-blue-600" /><div><div className="text-xs font-medium text-blue-700">{WHO[r.acceptance.by]} accepted</div><SlotTimes dt={accepted.dt} role={role} /></div></div>
+              {iAct ? <div className="flex flex-wrap gap-2"><button onClick={() => actions.acknowledge(r.id)} className="flex items-center gap-1.5 rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700"><Check size={14} /> Acknowledge & confirm</button><button onClick={() => actions.reject(r.id)} className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><RefreshCw size={14} /> Reject for review</button></div> : <p className="text-xs text-slate-400">Awaiting {WHO[other]} to confirm.</p>}
+            </div>)}
+            {r.status === "proposed" && (<div>
+              <div className="space-y-2">{openSlots.map((s) => (<div key={s.id} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2.5"><SlotTimes dt={s.dt} role={role} />{iAct && <button onClick={() => actions.accept(r.id, s.id)} className="flex items-center gap-1 rounded-md bg-teal-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-700"><Check size={13} /> Accept</button>}</div>))}</div>
+              {iAct ? (<div className="mt-3">{!composing ? (<div className="flex flex-wrap gap-2"><button onClick={onCompose} className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><Plus size={14} /> Propose a different time</button><button onClick={() => actions.decline(r.id)} className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-500 hover:bg-slate-50"><X size={14} /> Decline</button></div>) : (<div className="rounded-lg border border-slate-200 bg-slate-50 p-3"><label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Your proposed time</label><div className="flex gap-2"><input type="datetime-local" value={pick} onChange={(e) => setPick(e.target.value)} className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500" /><button onClick={() => pick && actions.counter(r.id, pick)} className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700"><Send size={13} /> Send</button></div></div>)}</div>) : <p className="mt-2 text-xs text-slate-400">Awaiting {WHO[other]} to respond.</p>}
+            </div>)}
+          </div>
+        </div>
+      );
+    }
+
+    function SchedulePanel({ role, requests, actions, canPropose }) {
+      const other = role === "ps" ? "customer" : "ps";
+      const notifs = requests.filter((r) => r.actor === role).length;
+      const [newOpen, setNewOpen] = useState(false);
+      const [composing, setComposing] = useState(null);
+      return (
+        <div>
+          <div className="mb-4 flex items-center justify-between">
+            <p className="text-sm text-slate-500">{notifs > 0 ? notifs + " item" + (notifs > 1 ? "s" : "") + " need your action" : "Nothing waiting on you"}</p>
+            {canPropose && <button onClick={() => setNewOpen((v) => !v)} className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700"><Plus size={15} /> Propose meeting</button>}
+          </div>
+          {canPropose && newOpen && <NewMeeting onCreate={(req) => { actions.create(req); setNewOpen(false); }} />}
+          <div className="space-y-4">{requests.map((r) => (<RequestCard key={r.id} r={r} role={role} other={other} composing={composing === r.id} onCompose={() => setComposing(composing === r.id ? null : r.id)} actions={{ ...actions, counter: (id, dt) => { actions.counter(id, dt); setComposing(null); } }} />))}</div>
+        </div>
+      );
+    }
+
+    /* =================================================================== */
+    /* SHARED ISSUES & ERs MODULE (self-contained, no JIRA integration)    */
+    /* =================================================================== */
+    const ISS_PRODUCTS = ["AP Invoices", "AP Helpdesk", "AP Accruals", "General"];
+    const BUG_STATUS = ["Submitted", "Under review", "In progress", "Resolved", "Closed"];
+    const ER_STATUS = ["Submitted", "Reviewing", "Accepted", "Roadmapped", "Declined"];
+    const STATUS_STYLE = {
+      "Submitted": "bg-amber-100 text-amber-700", "Under review": "bg-blue-100 text-blue-700", "Reviewing": "bg-blue-100 text-blue-700",
+      "In progress": "bg-indigo-100 text-indigo-700", "Accepted": "bg-green-100 text-green-700", "Resolved": "bg-green-100 text-green-700",
+      "Roadmapped": "bg-purple-100 text-purple-700", "Declined": "bg-slate-200 text-slate-500", "Closed": "bg-slate-200 text-slate-500",
+    };
+    const SEVERITY = ["Low", "Medium", "High"];
+    const SEV_STYLE = { Low: "text-slate-500", Medium: "text-amber-600", High: "text-red-600" };
+    const ISSUE_SEED = [
+      { id: "i1", type: "bug", title: "Helpdesk ticket misrouted to wrong queue", product: "AP Helpdesk", severity: "Medium", status: "Submitted", jiraRef: "", by: "customer", createdAt: "Jun 13", comments: [] },
+      { id: "i2", type: "bug", title: "Freight amount mis-extracted on some invoices", product: "AP Invoices", severity: "High", status: "In progress", jiraRef: "AUDX-1842", by: "customer", createdAt: "Jun 09", comments: [{ by: "ps", text: "Reproduced — fix targeted for the next release." }] },
+      { id: "i3", type: "er", title: "Allow bulk approval of POs", product: "AP Invoices", severity: "Medium", status: "Reviewing", jiraRef: "", by: "customer", createdAt: "Jun 05", comments: [{ by: "customer", text: "Would save our team about 2 hrs/day." }] },
+    ];
+
+    function NewIssue({ onCreate }) {
+      const [type, setType] = useState("bug");
+      const [title, setTitle] = useState("");
+      const [product, setProduct] = useState("AP Invoices");
+      const [severity, setSeverity] = useState("Medium");
+      const [desc, setDesc] = useState("");
+      const submit = () => {
+        if (!title.trim()) return;
+        onCreate({ id: nid(), type, title: title.trim(), product, severity, status: "Submitted", jiraRef: "", by: "customer", createdAt: "Today", comments: desc.trim() ? [{ by: "customer", text: desc.trim() }] : [] });
+        setTitle(""); setDesc("");
+      };
+      return (
+        <div className="mb-4 rounded-xl border border-teal-200 bg-teal-50/40 p-5">
+          <div className="mb-3 flex w-fit gap-1 rounded-lg bg-white p-1">
+            {[["bug", "Bug"], ["er", "Enhancement"]].map(([id, l]) => (<button key={id} onClick={() => setType(id)} className={"rounded-md px-3 py-1 text-sm font-medium " + (type === id ? "bg-slate-900 text-white" : "text-slate-500")}>{l}</button>))}
+          </div>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={type === "bug" ? "What went wrong?" : "What would you like to see?"} className="mb-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500" />
+          <div className="mb-3 grid grid-cols-2 gap-3">
+            <select value={product} onChange={(e) => setProduct(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500">{ISS_PRODUCTS.map((p) => <option key={p}>{p}</option>)}</select>
+            <select value={severity} onChange={(e) => setSeverity(e.target.value)} className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500">{SEVERITY.map((s) => <option key={s} value={s}>{type === "bug" ? s + " severity" : s + " priority"}</option>)}</select>
+          </div>
+          <textarea value={desc} onChange={(e) => setDesc(e.target.value)} rows={3} placeholder="Add details (optional)" className="mb-3 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500"></textarea>
+          <button onClick={submit} disabled={!title.trim()} className={"flex items-center gap-1.5 rounded-lg px-4 py-2 text-sm font-semibold text-white " + (!title.trim() ? "bg-slate-300" : "bg-teal-600 hover:bg-teal-700")}><Send size={14} /> Submit</button>
+        </div>
+      );
+    }
+
+    function IssueCard({ it, role, actions }) {
+      const isPS = role === "ps";
+      const [comment, setComment] = useState("");
+      const statusOpts = it.type === "bug" ? BUG_STATUS : ER_STATUS;
+      return (
+        <div className="rounded-xl border border-slate-200 bg-white">
+          <div className="flex items-start justify-between border-b border-slate-100 px-5 py-3.5">
+            <div className="flex items-start gap-2.5">
+              {it.type === "bug" ? <AlertCircle size={18} className="mt-0.5 text-red-500" /> : <Sparkles size={18} className="mt-0.5 text-teal-600" />}
+              <div>
+                <div className="text-sm font-semibold text-slate-900">{it.title}</div>
+                <div className="text-xs text-slate-400">{it.type === "bug" ? "Bug" : "Enhancement"} · {it.product} · <span className={SEV_STYLE[it.severity]}>{it.severity}</span> · logged by {WHO[it.by]} · {it.createdAt}</div>
+              </div>
+            </div>
+            <span className={"ml-2 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium " + (STATUS_STYLE[it.status] || "bg-slate-100 text-slate-600")}>{it.status}</span>
+          </div>
+          <div className="px-5 py-4">
+            {it.comments.length > 0 && <div className="mb-3 space-y-2">{it.comments.map((c, i) => (<div key={i} className="rounded-lg bg-slate-50 px-3 py-2 text-sm"><span className="font-medium text-slate-700">{WHO[c.by]}: </span><span className="text-slate-600">{c.text}</span></div>))}</div>}
+            {isPS && it.jiraRef && <div className="mb-3 inline-flex items-center gap-1 rounded bg-slate-100 px-2 py-1 text-xs text-slate-500"><Hash size={12} /> {it.jiraRef} <span className="text-slate-300">· internal only</span></div>}
+            <div className="mb-3 flex gap-2">
+              <input value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Add a comment" className="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-teal-500" />
+              <button onClick={() => { if (comment.trim()) { actions.comment(it.id, comment.trim()); setComment(""); } }} className="flex items-center gap-1 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><MessageSquare size={14} /></button>
+            </div>
+            {isPS && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                <span className="text-xs font-medium text-slate-500">Status</span>
+                <select value={it.status} onChange={(e) => actions.status(it.id, e.target.value)} className="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-teal-500">{statusOpts.map((s) => <option key={s}>{s}</option>)}</select>
+                <span className="ml-2 text-xs font-medium text-slate-500">Tracking ref</span>
+                <input value={it.jiraRef} onChange={(e) => actions.ref(it.id, e.target.value)} placeholder="e.g. AUDX-1234" className="w-32 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs outline-none focus:border-teal-500" />
+              </div>
+            )}
+          </div>
+        </div>
+      );
+    }
+
+    function IssuesPanel({ role, issues, actions }) {
+      const [logging, setLogging] = useState(false);
+      const [filter, setFilter] = useState("all");
+      const shown = issues.filter((i) => (filter === "all" ? true : filter === "bug" ? i.type === "bug" : i.type === "er"));
+      return (
+        <div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex gap-1 rounded-lg bg-slate-100 p-1">
+              {[["all", "All"], ["bug", "Bugs"], ["er", "Enhancements"]].map(([id, l]) => (<button key={id} onClick={() => setFilter(id)} className={"rounded-md px-3 py-1 text-sm font-medium " + (filter === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700")}>{l}</button>))}
+            </div>
+            <button onClick={() => setLogging((v) => !v)} className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700"><Plus size={15} /> {role === "ps" ? "Log on behalf" : "Log an issue / ER"}</button>
+          </div>
+          {logging && <NewIssue onCreate={(it) => { actions.create(it); setLogging(false); }} />}
+          {shown.length === 0 ? <p className="text-sm text-slate-400">Nothing logged yet.</p> : <div className="space-y-4">{shown.map((it) => <IssueCard key={it.id} it={it} role={role} actions={actions} />)}</div>}
+        </div>
+      );
+    }
+
+    /* =================================================================== */
+    /* PROJECT PLAN (Excel upload, parsed client-side via SheetJS)         */
+    /* =================================================================== */
+    const PLAN_STATUS_STYLE = {
+      complete: "bg-green-100 text-green-700", done: "bg-green-100 text-green-700",
+      "in progress": "bg-indigo-100 text-indigo-700", "not started": "bg-slate-100 text-slate-500",
+      blocked: "bg-red-100 text-red-700",
+    };
+    const statusKey = (s) => String(s || "").toLowerCase().replace(/[-_]/g, " ").trim();
+    const statusClass = (s) => PLAN_STATUS_STYLE[statusKey(s)] || "bg-slate-100 text-slate-600";
+    const fmtPlanDate = (v) => { if (!v) return ""; if (v instanceof Date && !isNaN(v)) return v.toLocaleDateString("en-US", { month: "short", day: "numeric" }); return String(v).replace(/^@/, "").trim(); };
+    const splitItems = (v) => (v ? String(v).split(/\r?\n/).map((s) => s.replace(/^[\s\-•]+/, "").trim()).filter(Boolean) : []);
+    function ownerClass(o) { const l = o.toLowerCase(); if (l.includes("auditoria")) return "bg-teal-50 text-teal-700"; if (l.includes("customer") || l.includes("client")) return "bg-amber-50 text-amber-700"; return "bg-slate-100 text-slate-600"; }
+    function parsePlan(rows) {
+      const norm = rows.map((r) => { const o = {}; for (const k of Object.keys(r)) o[k.trim().toLowerCase()] = r[k]; return o; });
+      const headers = norm.length ? Object.keys(norm[0]) : [];
+      const isSprint = headers.includes("sprint") || (headers.includes("activities") && headers.includes("milestones"));
+      if (isSprint) {
+        const sprints = []; let cur = null;
+        norm.forEach((r) => {
+          const name = String(r["sprint"] || "").trim();
+          if (name) { cur = { title: name, start: fmtPlanDate(r["start date"] || r["start"]), end: fmtPlanDate(r["end date"] || r["end"] || r["due"]), status: String(r["status"] || "").trim() || "Not Started", activities: [], milestones: [] }; sprints.push(cur); }
+          if (!cur) return;
+          splitItems(r["activities"]).forEach((x) => cur.activities.push(x));
+          splitItems(r["milestones"]).forEach((x) => cur.milestones.push(x));
+        });
+        return { kind: "sprint", sprints };
+      }
+      const pick = (r, keys) => { for (const k of Object.keys(r)) { if (keys.includes(k)) return r[k]; } return ""; };
+      const tasks = norm.map((r, i) => ({ id: i, name: String(pick(r, ["task", "activity", "milestone", "name", "task / milestone"]) || "").trim(), phase: String(pick(r, ["phase", "stage"]) || "Unphased").trim(), owner: String(pick(r, ["owner", "responsible", "assigned to"]) || "").trim(), start: fmtPlanDate(pick(r, ["start", "start date"])), due: fmtPlanDate(pick(r, ["due", "due date", "end", "end date", "target", "target date", "finish"])), status: String(pick(r, ["status"]) || "Not started").trim() })).filter((x) => x.name);
+      return { kind: "flat", tasks };
+    }
+
+    function ProjectPlan({ plan, setPlan, editable }) {
+      const [fileName, setFileName] = useState("");
+      const [error, setError] = useState("");
+      const onFile = (e) => {
+        const f = e.target.files[0]; if (!f) return;
+        setError(""); setFileName(f.name);
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const wb = XLSX.read(new Uint8Array(ev.target.result), { type: "array", cellDates: true });
+            const ws = wb.Sheets[wb.SheetNames[0]];
+            const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+            const parsed = parsePlan(rows);
+            const n = parsed.kind === "sprint" ? parsed.sprints.length : parsed.tasks.length;
+            if (!n) { setError("No rows found. Check your sheet has a Sprint (or Task) column."); return; }
+            setPlan(parsed);
+          } catch (err) { setError("Could not read that file. Please upload a valid .xlsx."); }
+        };
+        reader.readAsArrayBuffer(f);
+      };
+      const downloadTemplate = () => {
+        const ws = XLSX.utils.aoa_to_sheet([
+          ["Sprint", "Start Date", "End Date", "Activities", "Milestones", "Status", "Notes"],
+          ["Sprint 1 - Foundation", "May 11", "May 29", "- Functional Workshop", "- Completed System Integrations", "In Progress", ""],
+          ["", "", "", "- Technical Workshop", "- Completed Data Mapping", "", ""],
+          ["Sprint 2 - Discovery", "Jun 1", "Jun 12", "- Observation Period", "- Completed Analysis Readout", "Not Started", ""],
+        ]);
+        const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Project Plan");
+        XLSX.writeFile(wb, "project-plan-template.xlsx");
+      };
+
+      const has = plan && ((plan.kind === "sprint" && plan.sprints.length) || (plan.kind === "flat" && plan.tasks.length));
+      let pct = 0, count = 0;
+      if (has && plan.kind === "sprint") { count = plan.sprints.length; pct = Math.round(plan.sprints.filter((s) => ["complete", "done"].includes(statusKey(s.status))).length / count * 100); }
+      if (has && plan.kind === "flat") { count = plan.tasks.length; pct = Math.round(plan.tasks.filter((t) => ["complete", "done"].includes(statusKey(t.status))).length / count * 100); }
+
+      if (!editable && !has) return null;
+
+      return (
+        <div>
+          {editable && (
+            <div className="mb-5 flex flex-wrap items-center gap-3 rounded-xl border border-slate-200 bg-white p-4">
+              <label className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-700">
+                <FileText size={15} /> Upload Excel plan
+                <input type="file" accept=".xlsx,.xls" onChange={onFile} className="hidden" />
+              </label>
+              <button onClick={downloadTemplate} className="flex items-center gap-1.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"><ArrowRight size={14} /> Download template</button>
+              {fileName && <span className="text-xs text-slate-400">Loaded: {fileName}</span>}
+              {has && <button onClick={() => { setPlan(null); setFileName(""); }} className="ml-auto text-xs font-medium text-slate-400 hover:text-red-500">Clear</button>}
+              {error && <div className="w-full rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{error}</div>}
+              {!has && !error && <span className="text-xs text-slate-400">Reads sprint-style plans (Sprint, Start/End Date, Activities, Milestones, Status) or a flat task list.</span>}
+            </div>
+          )}
+
+          {has && (
+            <div className="rounded-xl border border-slate-200 bg-white">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-3.5">
+                <div className="flex items-center gap-2"><CalendarDays size={16} className="text-slate-400" /><h3 className="text-sm font-semibold text-slate-800">Project plan</h3><span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{count} {plan.kind === "sprint" ? "sprints" : "tasks"}</span></div>
+                <div className="flex items-center gap-2"><div className="h-2 w-28 overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-500" style={{ width: pct + "%" }} /></div><span className="text-xs font-medium text-slate-500">{pct}% complete</span></div>
+              </div>
+              <div className="p-5">
+                {plan.kind === "sprint" ? (
+                  <div className="space-y-4">
+                    {plan.sprints.map((s, i) => (
+                      <div key={i} className="rounded-xl border border-slate-200 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div><div className="text-sm font-semibold text-slate-900">{s.title}</div>{(s.start || s.end) && <div className="text-xs text-slate-400">{s.start}{s.start && s.end ? " – " : ""}{s.end}</div>}</div>
+                          <span className={"rounded-full px-2.5 py-0.5 text-xs font-medium " + statusClass(s.status)}>{s.status}</span>
+                        </div>
+                        <div className="mt-3 grid gap-4 sm:grid-cols-2">
+                          {s.activities.length > 0 && <div><div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Activities</div><ul className="space-y-1">{s.activities.map((a, j) => <li key={j} className="text-sm text-slate-600">· {a}</li>)}</ul></div>}
+                          {s.milestones.length > 0 && <div><div className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Milestones</div><ul className="space-y-1">{s.milestones.map((m, j) => <li key={j} className="flex items-start gap-1.5 text-sm text-slate-600"><CheckCircle2 size={14} className="mt-0.5 flex-shrink-0 text-teal-500" /> {m}</li>)}</ul></div>}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  (() => { const phases = []; plan.tasks.forEach((t) => { if (!phases.includes(t.phase)) phases.push(t.phase); }); return phases.map((ph) => (
+                    <div key={ph} className="mb-5 last:mb-0">
+                      <div className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">{ph}</div>
+                      <div className="overflow-x-auto"><table className="w-full text-sm"><tbody>{plan.tasks.filter((t) => t.phase === ph).map((t) => (<tr key={t.id} className="border-b border-slate-50 last:border-0"><td className="py-2 pr-3 font-medium text-slate-800">{t.name}</td><td className="py-2 pr-3 whitespace-nowrap">{t.owner && <span className={"rounded px-2 py-0.5 text-xs font-medium " + ownerClass(t.owner)}>{t.owner}</span>}</td><td className="py-2 pr-3 whitespace-nowrap text-xs text-slate-400">{t.start}{t.start && t.due ? " → " : ""}{t.due}</td><td className="py-2 whitespace-nowrap text-right"><span className={"rounded-full px-2 py-0.5 text-xs font-medium " + statusClass(t.status)}>{t.status}</span></td></tr>))}</tbody></table></div>
+                    </div>
+                  )); })()
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    /* =================================================================== */
+    /* PS ADMIN — Customer Profile (profile drives everything)             */
+    /* =================================================================== */
+    const AdminView = (function () {
+      const ERP_CONFIG = {
+        "Workday": { docs: ["Workday ISU & ISSG Permissions Setup", "Remit-To / Order-From Connection Architecture", "Supplier Invoice Web Service (API) & EIB", "WQL Access Validation"], tasks: ["Provision ISU integration account", "Configure ISSG security groups", "Grant business process security policy", "Validate Supplier Invoice API connectivity"] },
+        "NetSuite": { docs: ["NetSuite Internal ID & Composite Key Mapping", "SuiteTalk Token-Based Authentication", "Saved Search Export Configuration"], tasks: ["Map entities via composite key (Internal ID + Entity + Vendor)", "Set up token-based auth role", "Configure saved searches for vendor / bill export"] },
+        "SAP": { docs: ["SAP Document Type Handling (ZP behaviour)", "IDoc / BAPI Integration Spec", "Invoice Number Formatting (prevent scientific notation)"], tasks: ["Define document type mapping", "Configure IDoc inbound processing", "Validate invoice number field formatting"] },
+        "Oracle ERP Cloud": { docs: ["Oracle ERP Cloud REST API Setup", "Supplier & Invoice Object Mapping"], tasks: ["Configure REST integration user", "Map supplier & invoice objects"] },
+        "Microsoft Dynamics 365": { docs: ["Dynamics 365 Finance Integration", "Dataverse / API Authentication"], tasks: ["Configure API authentication", "Map vendor & invoice entities"] },
+        "Sage Intacct": { docs: ["Sage Intacct Web Services API", "Vendor & Bill Sync Configuration"], tasks: ["Set up web services user", "Configure vendor / bill sync"] },
+        "Other / Custom": { docs: ["Custom ERP Integration Discovery"], tasks: ["Run integration discovery session"] },
+      };
+      const MAILBOX_CONFIG = {
+        "Microsoft 365 / Exchange Online": { docs: ["M365 Shared Mailbox Architecture", "Graph API App Registration & Permissions", "Email Routing & Transport Rules"], tasks: ["Create shared mailbox(es)", "Register Graph API app + grant permissions", "Configure transport / routing rules"] },
+        "Google Workspace": { docs: ["Google Workspace Mailbox Setup", "OAuth Scopes & Domain-Wide Delegation", "Gmail Routing & Labels"], tasks: ["Create mailbox / group", "Configure domain-wide delegation", "Set up Gmail routing + labels"] },
+        "On-prem Exchange": { docs: ["On-prem Exchange Connectivity", "IMAP / SMTP Relay Configuration"], tasks: ["Configure IMAP / SMTP access", "Set up relay + firewall rules"] },
+        "Other / Custom": { docs: ["Mailbox Integration Discovery"], tasks: ["Run mailbox discovery session"] },
+      };
+      const PRODUCT_CONFIG = {
+        "AP Invoices": { docs: ["AP Invoices Configuration Guide", "3-Way Match & PO Conversion Rules", "GL Coding & Prepaid Detection", "Non-PO Routing & Approvals"], tasks: ["Configure 3-way match", "Set GL coding rules", "Define PO vs Non-PO routing"], benchmarking: ["Monthly invoice volume", "PO vs Non-PO mix", "Average processing time", "Exception / hold rate", "Touchless (auto) rate target"] },
+        "AP Helpdesk": { docs: ["AP Helpdesk Configuration Guide", "Intent Classification & Routing", "SmartVendor Onboarding"], tasks: ["Configure intent classification", "Set up vendor query routing", "Onboard SmartVendor portal"], benchmarking: ["Monthly ticket volume", "Top inquiry intents", "Avg first response time", "% auto-resolved target"] },
+        "AP Accruals": { docs: ["AP Accruals Configuration Guide", "Period-End Accrual Rules"], tasks: ["Configure accrual rules", "Set period-end schedule"], benchmarking: ["Monthly accrual entries", "Period-end close window", "Manual accrual %"] },
+      };
+      const SSO_CONFIG = {
+        "Okta": { docs: ["Okta SAML / SCIM Setup"], tasks: ["Configure Okta SAML app", "Set up SCIM provisioning"] },
+        "Microsoft Entra ID": { docs: ["Entra ID SSO Configuration"], tasks: ["Configure Entra ID enterprise app"] },
+        "Google": { docs: ["Google SSO Configuration"], tasks: ["Configure Google SAML app"] },
+        "Ping Identity": { docs: ["Ping Identity SSO Setup"], tasks: ["Configure Ping SAML app"] },
+        "None (no SSO)": { docs: [], tasks: [] },
+      };
+      const BASE_DOCS = ["Project Kickoff Deck", "Implementation Plan & RACI", "RAID Log", "Go-Live Checklist"];
+      const PHASES = ["Kickoff", "Discovery & Benchmarking", "Design & Configuration", "SIT", "UAT", "Go-Live", "Hypercare", "Steady State"];
+      const REGIONS = ["US (ET / CT / PT)", "EMEA (UK / EU)", "APAC", "India"];
+      const ERP_OPTIONS = Object.keys(ERP_CONFIG), MAILBOX_OPTIONS = Object.keys(MAILBOX_CONFIG),
+        PRODUCT_OPTIONS = Object.keys(PRODUCT_CONFIG), SSO_OPTIONS = Object.keys(SSO_CONFIG);
+
+      function Field({ icon: Icon, label, children }) {
+        return (<div className="mb-4"><label className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-slate-500 mb-1.5">{Icon && <Icon size={13} className="text-slate-400" />} {label}</label>{children}</div>);
+      }
+      function Select({ value, onChange, options, placeholder }) {
+        return (<select value={value} onChange={(e) => onChange(e.target.value)} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100">{placeholder && <option value="">{placeholder}</option>}{options.map((o) => <option key={o} value={o}>{o}</option>)}</select>);
+      }
+      function TextInput({ value, onChange, placeholder, type = "text" }) {
+        return (<input type={type} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-teal-500 focus:ring-2 focus:ring-teal-100" />);
+      }
+      function ProductToggle({ name, active, onClick }) {
+        return (<button onClick={onClick} className={"flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition " + (active ? "border-teal-500 bg-teal-50 text-teal-800" : "border-slate-300 bg-white text-slate-500 hover:border-slate-400")}><span className={"flex h-4 w-4 items-center justify-center rounded " + (active ? "bg-teal-500" : "border border-slate-300")}>{active && <CheckCircle2 size={14} className="text-white" />}</span>{name}</button>);
+      }
+      function PhaseStrip({ current }) {
+        const idx = PHASES.indexOf(current);
+        return (<div className="flex flex-wrap items-center gap-1">{PHASES.map((p, i) => (<React.Fragment key={p}><span className={"rounded-md px-2.5 py-1 text-xs font-medium " + (i < idx ? "bg-slate-200 text-slate-500" : i === idx ? "bg-teal-600 text-white" : "bg-white text-slate-400 border border-slate-200")}>{p}</span>{i < PHASES.length - 1 && <ChevronRight size={12} className="text-slate-300" />}</React.Fragment>))}</div>);
+      }
+      function PreviewCard({ icon: Icon, title, count, accent, children }) {
+        return (<div className="rounded-xl border border-slate-200 bg-white"><div className="flex items-center justify-between border-b border-slate-100 px-4 py-3"><div className="flex items-center gap-2"><Icon size={16} className={accent} /><h3 className="text-sm font-semibold text-slate-800">{title}</h3></div>{count != null && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{count}</span>}</div><div className="p-4">{children}</div></div>);
+      }
+
+      return function CustomerProfile({ schedule, schedActions, issues, issueActions, plan, setPlan }) {
+        const [adminTab, setAdminTab] = useState("profile");
+        const [profile, setProfile] = useState({ customerName: "Netflix", erp: "Workday", mailbox: "Microsoft 365 / Exchange Online", products: ["AP Invoices", "AP Helpdesk"], sso: "Okta", region: "US (ET / CT / PT)", monthlyVolume: "18000", mailboxCount: "3", teamSize: "12", goLive: "2026-08-15", phase: "Design & Configuration" });
+        const set = (k, v) => setProfile((p) => ({ ...p, [k]: v }));
+        const toggleProduct = (name) => setProfile((p) => ({ ...p, products: p.products.includes(name) ? p.products.filter((x) => x !== name) : [...p.products, name] }));
+        const documents = useMemo(() => {
+          const g = [{ label: "Core (every engagement)", items: BASE_DOCS }];
+          if (ERP_CONFIG[profile.erp]) g.push({ label: "ERP — " + profile.erp, items: ERP_CONFIG[profile.erp].docs });
+          if (MAILBOX_CONFIG[profile.mailbox]) g.push({ label: "Mailbox — " + profile.mailbox, items: MAILBOX_CONFIG[profile.mailbox].docs });
+          profile.products.forEach((p) => g.push({ label: "Product — " + p, items: PRODUCT_CONFIG[p].docs }));
+          if (SSO_CONFIG[profile.sso] && SSO_CONFIG[profile.sso].docs.length) g.push({ label: "SSO — " + profile.sso, items: SSO_CONFIG[profile.sso].docs });
+          return g;
+        }, [profile]);
+        const docCount = documents.reduce((n, g) => n + g.items.length, 0);
+        const tasks = useMemo(() => { const o = []; if (ERP_CONFIG[profile.erp]) o.push(...ERP_CONFIG[profile.erp].tasks); if (MAILBOX_CONFIG[profile.mailbox]) o.push(...MAILBOX_CONFIG[profile.mailbox].tasks); profile.products.forEach((p) => o.push(...PRODUCT_CONFIG[p].tasks)); if (SSO_CONFIG[profile.sso]) o.push(...SSO_CONFIG[profile.sso].tasks); return o; }, [profile]);
+        const benchmarking = useMemo(() => profile.products.map((p) => ({ product: p, items: PRODUCT_CONFIG[p].benchmarking })), [profile.products]);
+
+        return (
+          <div className="min-h-screen bg-slate-50 text-slate-800">
+            <header className="bg-slate-900 px-6 py-4"><div className="mx-auto flex max-w-7xl items-center justify-between"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-500 font-bold text-white">A</div><div><div className="text-sm font-semibold text-white">Implementation Command Center</div><div className="text-xs text-slate-400">Customer Profile · configured by Professional Services</div></div></div><div className="flex items-center gap-2 rounded-lg bg-slate-800 px-3 py-1.5 text-xs text-slate-300"><Settings size={13} /> PS Admin view</div></div></header>
+            <main className="mx-auto max-w-7xl px-6 py-6">
+              <div className="mb-5 flex w-fit gap-1 rounded-lg bg-slate-100 p-1">
+                {[["profile", "Customer Profile"], ["schedule", "Schedule"], ["plan", "Project Plan"], ["issues", "Issues & ERs"]].map(([id, label]) => (<button key={id} onClick={() => setAdminTab(id)} className={"rounded-md px-4 py-1.5 text-sm font-medium transition " + (adminTab === id ? "bg-white text-slate-900 shadow-sm" : "text-slate-500 hover:text-slate-700")}>{label}{id === "schedule" && schedule.filter((r) => r.actor === "ps").length > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">{schedule.filter((r) => r.actor === "ps").length}</span>}{id === "issues" && issues.filter((i) => i.status === "Submitted").length > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">{issues.filter((i) => i.status === "Submitted").length}</span>}</button>))}
+              </div>
+              {adminTab === "schedule"
+                ? <SchedulePanel role="ps" requests={schedule} actions={schedActions} canPropose={true} />
+                : adminTab === "issues"
+                ? <IssuesPanel role="ps" issues={issues} actions={issueActions} />
+                : adminTab === "plan"
+                ? <ProjectPlan plan={plan} setPlan={setPlan} editable={true} />
+                : (<React.Fragment>
+              <div className="mb-6 rounded-xl border border-slate-200 bg-white p-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex items-center gap-3"><Building2 size={22} className="text-slate-400" /><div><div className="text-lg font-bold text-slate-900">{profile.customerName || "New Customer"}</div><div className="flex flex-wrap items-center gap-2 text-xs text-slate-500"><span className="rounded bg-slate-100 px-2 py-0.5">{profile.erp || "ERP —"}</span><span className="rounded bg-slate-100 px-2 py-0.5">{profile.region}</span>{profile.products.map((p) => <span key={p} className="rounded bg-teal-50 px-2 py-0.5 font-medium text-teal-700">{p}</span>)}</div></div></div>
+                  <div className="text-right text-xs text-slate-500">Go-live target<div className="text-sm font-semibold text-slate-800">{profile.goLive || "—"}</div></div>
+                </div>
+                <div className="mt-4 border-t border-slate-100 pt-4"><PhaseStrip current={profile.phase} /></div>
+              </div>
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <section className="lg:col-span-4"><div className="rounded-xl border border-slate-200 bg-white p-5">
+                  <div className="mb-4 flex items-center gap-2"><Settings size={16} className="text-teal-600" /><h2 className="text-sm font-bold text-slate-900">Profile configuration</h2></div>
+                  <Field icon={Building2} label="Customer name"><TextInput value={profile.customerName} onChange={(v) => set("customerName", v)} placeholder="e.g. Spotify" /></Field>
+                  <Field icon={Database} label="ERP"><Select value={profile.erp} onChange={(v) => set("erp", v)} options={ERP_OPTIONS} placeholder="Select ERP" /></Field>
+                  <Field icon={Mail} label="Mailbox provider"><Select value={profile.mailbox} onChange={(v) => set("mailbox", v)} options={MAILBOX_OPTIONS} placeholder="Select provider" /></Field>
+                  <Field icon={Package} label="Products signed"><div className="flex flex-col gap-2">{PRODUCT_OPTIONS.map((p) => <ProductToggle key={p} name={p} active={profile.products.includes(p)} onClick={() => toggleProduct(p)} />)}</div></Field>
+                  <Field icon={ShieldCheck} label="SSO / identity"><Select value={profile.sso} onChange={(v) => set("sso", v)} options={SSO_OPTIONS} placeholder="Select SSO" /></Field>
+                  <Field icon={Globe} label="Region / time zone"><Select value={profile.region} onChange={(v) => set("region", v)} options={REGIONS} /></Field>
+                  <Field icon={Layers} label="Current phase"><Select value={profile.phase} onChange={(v) => set("phase", v)} options={PHASES} /></Field>
+                  <div className="grid grid-cols-3 gap-2">
+                    <Field icon={Hash} label="Volume / mo"><TextInput type="number" value={profile.monthlyVolume} onChange={(v) => set("monthlyVolume", v)} placeholder="0" /></Field>
+                    <Field icon={Mail} label="Mailboxes"><TextInput type="number" value={profile.mailboxCount} onChange={(v) => set("mailboxCount", v)} placeholder="0" /></Field>
+                    <Field icon={Users} label="Team"><TextInput type="number" value={profile.teamSize} onChange={(v) => set("teamSize", v)} placeholder="0" /></Field>
+                  </div>
+                  <Field icon={Calendar} label="Go-live target"><TextInput type="date" value={profile.goLive} onChange={(v) => set("goLive", v)} /></Field>
+                  <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-relaxed text-slate-500">Everything on the right is generated from this profile. Change the ERP, mailbox, products, or SSO and the curated set updates instantly.</p>
+                </div></section>
+                <section className="space-y-5 lg:col-span-8">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                    {[{ label: "Products", value: profile.products.length, sub: "signed" }, { label: "Documents", value: docCount, sub: "curated" }, { label: "Config tasks", value: tasks.length, sub: "applicable" }, { label: "Volume / mo", value: Number(profile.monthlyVolume || 0).toLocaleString(), sub: "invoices" }].map((s) => (<div key={s.label} className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-2xl font-bold text-slate-900">{s.value}</div><div className="text-xs font-medium text-slate-500">{s.label}</div><div className="text-xs text-slate-400">{s.sub}</div></div>))}
+                  </div>
+                  <PreviewCard icon={FileText} title="Documentation set" count={docCount} accent="text-blue-600"><div className="space-y-4">{documents.map((g) => (<div key={g.label}><div className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">{g.label}</div><div className="flex flex-wrap gap-1.5">{g.items.map((d) => <span key={d} className="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700">{d}</span>)}</div></div>))}</div></PreviewCard>
+                  <PreviewCard icon={ListChecks} title="Integration & configuration tasks" count={tasks.length} accent="text-amber-600">{tasks.length === 0 ? <p className="text-sm text-slate-400">Select an ERP, mailbox, and at least one product to generate the task list.</p> : <ul className="space-y-1.5">{tasks.map((t, i) => (<li key={i} className="flex items-start gap-2 text-sm text-slate-700"><span className="mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full bg-amber-400" /> {t}</li>))}</ul>}</PreviewCard>
+                  <PreviewCard icon={BarChart3} title="Benchmarking modules" count={benchmarking.length + " product" + (benchmarking.length === 1 ? "" : "s")} accent="text-teal-600">{benchmarking.length === 0 ? <p className="text-sm text-slate-400">No products signed yet. Benchmarking runs per product.</p> : <div className="grid gap-3 sm:grid-cols-2">{benchmarking.map((b) => (<div key={b.product} className="rounded-lg border border-slate-200 p-3"><div className="mb-2 text-sm font-semibold text-teal-700">{b.product}</div><ul className="space-y-1">{b.items.map((q) => <li key={q} className="text-xs text-slate-600">· {q}</li>)}</ul></div>))}</div>}</PreviewCard>
+                </section>
+              </div>
+              </React.Fragment>)}
+            </main>
+          </div>
+        );
+      };
+    })();
+
+    /* =================================================================== */
+    /* CUSTOMER VIEW (read-only)                                           */
+    /* =================================================================== */
+    const CustomerApp = (function () {
+      const PROFILE = { customerName: "Netflix", erp: "Workday", mailbox: "Microsoft 365 / Exchange Online", products: ["AP Invoices", "AP Helpdesk"], region: "US (ET / CT / PT)", goLive: "2026-08-15", phase: "Design & Configuration" };
+      const PHASES = ["Kickoff", "Discovery & Benchmarking", "Design & Configuration", "SIT", "UAT", "Go-Live", "Hypercare", "Steady State"];
+      const CUSTOMER_DOCS = [{ name: "Project Kickoff Deck", group: "Shared", date: "Apr 18" }, { name: "Implementation Plan & RACI", group: "Shared", date: "Apr 22" }, { name: "Benchmarking Summary — AP Invoices", group: "Discovery", date: "May 06" }, { name: "Benchmarking Summary — AP Helpdesk", group: "Discovery", date: "May 09" }, { name: "Solution Design Document", group: "Design", date: "May 28" }, { name: "Mailbox Architecture Overview", group: "Design", date: "Jun 02" }, { name: "Go-Live Checklist (draft)", group: "Go-Live", date: "Jun 10" }];
+      const YOUR_ITEMS = [{ task: "Complete Microsoft Graph API admin consent", due: "Jun 18", urgent: true }, { task: "Sign off GL coding rules for AP Invoices", due: "Jun 20", urgent: false }, { task: "Confirm UAT participants & availability", due: "Jun 24", urgent: false }, { task: "Approve vendor master data extract", due: "Jun 26", urgent: false }];
+      const OUR_ITEMS = ["Configuring 3-way match & PO routing in Workday", "Building Supplier Invoice API integration", "Setting up M365 email routing rules", "Loading & reconciling vendor master data"];
+      const MILESTONES = [{ name: "Kickoff complete", date: "Apr 18", status: "done" }, { name: "Discovery & Benchmarking sign-off", date: "May 12", status: "done" }, { name: "Configuration sign-off", date: "Jun 27", status: "current" }, { name: "SIT complete", date: "Jul 11", status: "upcoming" }, { name: "UAT sign-off", date: "Jul 31", status: "upcoming" }, { name: "Go-Live", date: "Aug 15", status: "upcoming" }];
+      const UPDATES = [{ text: "Vendor master reconciliation completed — 4,210 vendors validated", date: "Jun 11" }, { text: "Mailbox architecture confirmed (3 shared mailboxes)", date: "Jun 02" }, { text: "Solution Design Document shared for review", date: "May 28" }];
+      const TEAM = [{ name: "Sandeep", role: "Implementation Architect · Auditoria", primary: true }, { name: "Jonathon Kelly", role: "PS Manager · Auditoria", primary: false }, { name: "Carey Hite", role: "Customer Success · Auditoria", primary: false }];
+      const TABS = ["Overview", "Timeline", "Your actions", "Schedule", "Issues & ERs", "Documents", "Your team"];
+      const daysUntil = (d) => Math.ceil((new Date(d) - new Date("2026-06-14")) / 86400000);
+
+      function Card({ title, icon: Icon, accent = "text-slate-500", count, children }) {
+        return (<div className="rounded-xl border border-slate-200 bg-white"><div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5"><div className="flex items-center gap-2"><Icon size={16} className={accent} /><h3 className="text-sm font-semibold text-slate-800">{title}</h3></div>{count != null && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">{count}</span>}</div><div className="p-5">{children}</div></div>);
+      }
+
+      return function CustomerView({ schedule, schedActions, issues, issueActions, plan }) {
+        const [tab, setTab] = useState("Overview");
+        const phaseIdx = PHASES.indexOf(PROFILE.phase);
+        const progress = Math.round(((phaseIdx + 0.5) / PHASES.length) * 100);
+        const daysToGoLive = daysUntil(PROFILE.goLive);
+        const openCount = YOUR_ITEMS.length, urgentCount = YOUR_ITEMS.filter((i) => i.urgent).length;
+
+        return (
+          <div className="min-h-screen bg-gradient-to-b from-teal-50/40 to-slate-50 text-slate-800">
+            <header className="border-b border-slate-200 bg-white"><div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-teal-600 font-bold text-white">A</div><div className="text-sm"><span className="font-semibold text-slate-900">Auditoria</span><span className="text-slate-400"> × </span><span className="font-semibold text-slate-900">{PROFILE.customerName}</span><div className="text-xs text-slate-400">Implementation Command Center</div></div></div><button className="flex items-center gap-1.5 rounded-lg bg-teal-600 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-700"><MessageSquare size={14} /> Ask your team</button></div></header>
+            <main className="mx-auto max-w-6xl px-6 py-6">
+              <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200 bg-white">
+                <div className="grid grid-cols-1 gap-6 p-6 md:grid-cols-3">
+                  <div className="md:col-span-2">
+                    <div className="mb-1 flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-teal-600"><Sparkles size={13} /> Currently in {PROFILE.phase}</div>
+                    <h1 className="text-2xl font-bold text-slate-900">Your AP automation rollout</h1>
+                    <p className="mt-1 text-sm text-slate-500">{PROFILE.products.join(" · ")} on {PROFILE.erp}. Here's exactly where things stand — no need to chase updates.</p>
+                    <div className="mt-5"><div className="mb-1.5 flex items-center justify-between text-xs text-slate-500"><span>Overall progress</span><span className="font-semibold text-slate-700">{progress}%</span></div><div className="h-2.5 w-full overflow-hidden rounded-full bg-slate-100"><div className="h-full rounded-full bg-teal-500" style={{ width: progress + "%" }} /></div></div>
+                  </div>
+                  <div className="flex flex-col justify-center gap-3 rounded-xl bg-slate-900 p-5 text-white"><div><div className="text-xs text-slate-400">Target go-live</div><div className="text-lg font-bold">{PROFILE.goLive}</div></div><div className="border-t border-slate-700 pt-3"><div className="text-xs text-slate-400">Days remaining</div><div className="text-lg font-bold text-teal-400">{daysToGoLive} days</div></div></div>
+                </div>
+                {urgentCount > 0 && (<div className="flex items-center gap-2 border-t border-amber-100 bg-amber-50 px-6 py-3 text-sm text-amber-800"><AlertCircle size={16} className="flex-shrink-0" /><span><strong>{urgentCount} item{urgentCount > 1 ? "s" : ""}</strong> need your attention soon to keep go-live on track.</span><button onClick={() => setTab("Your actions")} className="ml-auto flex items-center gap-1 text-xs font-semibold text-amber-900 hover:underline">Review <ChevronRight size={13} /></button></div>)}
+              </div>
+              <div className="mb-5 flex flex-wrap gap-1 border-b border-slate-200">{TABS.map((t) => (<button key={t} onClick={() => setTab(t)} className={"relative px-4 py-2.5 text-sm font-medium transition " + (tab === t ? "text-teal-700" : "text-slate-500 hover:text-slate-700")}>{t}{t === "Your actions" && openCount > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">{openCount}</span>}{t === "Schedule" && schedule.filter((r) => r.actor === "customer").length > 0 && <span className="ml-1.5 rounded-full bg-amber-500 px-1.5 py-0.5 text-xs font-bold text-white">{schedule.filter((r) => r.actor === "customer").length}</span>}{tab === t && <span className="absolute inset-x-0 -bottom-px h-0.5 bg-teal-600" />}</button>))}</div>
+
+              {tab === "Overview" && (<div className="grid grid-cols-1 gap-5 lg:grid-cols-3"><div className="space-y-5 lg:col-span-2">
+                <Card title="Where we are" icon={Clock}><div className="flex flex-wrap items-center gap-1">{PHASES.map((p, i) => (<React.Fragment key={p}><span className={"rounded-md px-2.5 py-1 text-xs font-medium " + (i < phaseIdx ? "bg-slate-100 text-slate-400" : i === phaseIdx ? "bg-teal-600 text-white" : "bg-white text-slate-400 ring-1 ring-slate-200")}>{p}</span>{i < PHASES.length - 1 && <ChevronRight size={12} className="text-slate-300" />}</React.Fragment>))}</div></Card>
+                <Card title="Latest updates" icon={Sparkles}><ul className="space-y-3">{UPDATES.map((u) => (<li key={u.text} className="flex gap-3"><div className="mt-1 h-2 w-2 flex-shrink-0 rounded-full bg-teal-400" /><div><div className="text-sm text-slate-700">{u.text}</div><div className="text-xs text-slate-400">{u.date}</div></div></li>))}</ul></Card>
+              </div><div className="space-y-5">
+                <Card title="Waiting on you" icon={AlertCircle} accent="text-amber-600"><ul className="space-y-2.5">{YOUR_ITEMS.slice(0, 3).map((i) => (<li key={i.task} className="flex items-start gap-2 text-sm"><Circle size={15} className="mt-0.5 flex-shrink-0 text-amber-400" /><div><div className="text-slate-700">{i.task}</div><div className="text-xs text-slate-400">Due {i.due}</div></div></li>))}</ul><button onClick={() => setTab("Your actions")} className="mt-3 flex items-center gap-1 text-xs font-semibold text-teal-700 hover:underline">See all {openCount} <ArrowRight size={12} /></button></Card>
+                <Card title="Auditoria is working on" icon={CheckCircle2} accent="text-teal-600"><ul className="space-y-2">{OUR_ITEMS.map((t) => (<li key={t} className="flex items-start gap-2 text-sm text-slate-600"><Clock size={14} className="mt-0.5 flex-shrink-0 text-teal-500" /> {t}</li>))}</ul></Card>
+              </div></div>)}
+
+              {tab === "Timeline" && (<div className="space-y-5"><Card title="Milestones" icon={CalendarDays}><ol className="relative ml-3 border-l-2 border-slate-200">{MILESTONES.map((m) => (<li key={m.name} className="mb-6 ml-6 last:mb-0"><span className={"absolute -left-3 flex h-5 w-5 items-center justify-center rounded-full " + (m.status === "done" ? "bg-teal-500" : m.status === "current" ? "bg-amber-500 ring-4 ring-amber-100" : "bg-white ring-2 ring-slate-300")}>{m.status === "done" && <CheckCircle2 size={12} className="text-white" />}</span><div className="flex items-center justify-between"><div className={"text-sm font-medium " + (m.status === "upcoming" ? "text-slate-400" : "text-slate-800")}>{m.name}</div><div className="text-xs text-slate-400">{m.date}</div></div>{m.status === "current" && <div className="mt-0.5 text-xs font-medium text-amber-600">In progress</div>}</li>))}</ol></Card>{plan && <ProjectPlan plan={plan} editable={false} />}</div>)}
+
+              {tab === "Your actions" && (<div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+                <Card title="Waiting on you" icon={AlertCircle} accent="text-amber-600" count={YOUR_ITEMS.length}><ul className="space-y-3">{YOUR_ITEMS.map((i) => (<li key={i.task} className="flex items-start gap-3 rounded-lg border border-slate-100 p-3"><Circle size={16} className="mt-0.5 flex-shrink-0 text-amber-400" /><div className="flex-1"><div className="text-sm text-slate-800">{i.task}</div><div className="mt-0.5 flex items-center gap-2 text-xs"><span className="text-slate-400">Due {i.due}</span>{i.urgent && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-medium text-amber-700">Needs attention</span>}</div></div></li>))}</ul></Card>
+                <Card title="Auditoria is working on" icon={CheckCircle2} accent="text-teal-600" count={OUR_ITEMS.length}><ul className="space-y-3">{OUR_ITEMS.map((t) => (<li key={t} className="flex items-start gap-3 rounded-lg border border-slate-100 p-3 text-sm text-slate-600"><Clock size={16} className="mt-0.5 flex-shrink-0 text-teal-500" /> {t}</li>))}</ul></Card>
+              </div>)}
+
+              {tab === "Documents" && (<Card title="Documents & deliverables" icon={FileText} count={CUSTOMER_DOCS.length}><div className="divide-y divide-slate-100">{CUSTOMER_DOCS.map((d) => (<div key={d.name} className="flex items-center justify-between py-3"><div className="flex items-center gap-3"><div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-50"><FileText size={16} className="text-blue-600" /></div><div><div className="text-sm font-medium text-slate-800">{d.name}</div><div className="text-xs text-slate-400">{d.group} · shared {d.date}</div></div></div><button className="rounded-md border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-600 hover:bg-slate-50">Open</button></div>))}</div></Card>)}
+
+              {tab === "Schedule" && (<div><div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Pick a time Auditoria proposed, or suggest your own. Each option shows your time and ours — no email needed.</div><SchedulePanel role="customer" requests={schedule} actions={schedActions} canPropose={false} /></div>)}
+
+              {tab === "Issues & ERs" && (<div><div className="mb-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-600">Log a bug or an enhancement request and track its status here — no email, no chasing.</div><IssuesPanel role="customer" issues={issues} actions={issueActions} /></div>)}
+
+              {tab === "Your team" && (<Card title="Your implementation team" icon={Users}><div className="grid gap-3 sm:grid-cols-2">{TEAM.map((m) => (<div key={m.name} className="flex items-center gap-3 rounded-xl border border-slate-200 p-4"><div className="flex h-11 w-11 items-center justify-center rounded-full bg-teal-100 font-bold text-teal-700">{m.name.split(" ").map((n) => n[0]).join("").slice(0, 2)}</div><div><div className="flex items-center gap-2 text-sm font-semibold text-slate-800">{m.name}{m.primary && <span className="rounded bg-teal-50 px-1.5 py-0.5 text-xs font-medium text-teal-700">Primary contact</span>}</div><div className="text-xs text-slate-500">{m.role}</div></div></div>))}</div><button className="mt-4 flex items-center gap-1.5 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white hover:bg-teal-700"><MessageSquare size={15} /> Send your team a message</button></Card>)}
+            </main>
+          </div>
+        );
+      };
+    })();
+
+    /* =================================================================== */
+    /* Auth shell: login -> role landing -> view                          */
+    /* =================================================================== */
+
+    const CREDS = {
+      "sandeep@auditoria.ai": { password: "admin123", role: "admin", name: "Sandeep" },
+      "ap@netflix.com": { password: "customer123", role: "customer", name: "Netflix AP" },
+    };
+
+    const PORTFOLIO = [
+      { name: "Netflix", erp: "Workday", phase: "Design & Configuration", health: "on-track", products: ["AP Invoices", "AP Helpdesk"], open: 4 },
+      { name: "Google", erp: "Workday", phase: "Discovery & Benchmarking", health: "on-track", products: ["AP Invoices", "AP Helpdesk"], open: 6 },
+      { name: "Amazon", erp: "NetSuite", phase: "Go-Live", health: "on-track", products: ["AP Invoices"], open: 2 },
+      { name: "Microsoft", erp: "Microsoft Dynamics 365", phase: "UAT", health: "at-risk", products: ["AP Invoices"], open: 9 },
+      { name: "Spotify", erp: "Sage Intacct", phase: "Hypercare", health: "watch", products: ["AP Invoices", "AP Helpdesk"], open: 3 },
+      { name: "Airbnb", erp: "Workday", phase: "Steady State", health: "on-track", products: ["AP Invoices"], open: 0 },
+    ];
+    const HEALTH = { "on-track": "bg-green-100 text-green-700", "watch": "bg-amber-100 text-amber-700", "at-risk": "bg-red-100 text-red-700" };
+
+    function Stat({ label, value }) {
+      return (<div className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-xl font-bold text-slate-900">{value}</div><div className="text-xs text-slate-500">{label}</div></div>);
+    }
+
+    function Login({ onLogin }) {
+      const [email, setEmail] = useState("");
+      const [pw, setPw] = useState("");
+      const [err, setErr] = useState("");
+      const submit = () => {
+        const rec = CREDS[email.trim().toLowerCase()];
+        if (rec && rec.password === pw) { setErr(""); onLogin({ email: email.trim().toLowerCase(), role: rec.role, name: rec.name }); }
+        else setErr("Incorrect email or password. Try a demo login below.");
+      };
+      const fill = (e, p) => { setEmail(e); setPw(p); setErr(""); };
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 px-4 py-10">
+          <div className="w-full max-w-sm">
+            <div className="mb-6 text-center">
+              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500 text-xl font-bold text-white">A</div>
+              <h1 className="text-lg font-bold text-white">Implementation Command Center</h1>
+              <p className="text-xs text-slate-400">Sign in to continue</p>
+            </div>
+            <div className="rounded-2xl border border-slate-700 bg-slate-900/80 p-6">
+              <label className="mb-1 block text-xs font-medium text-slate-300">Email</label>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="you@company.com" className="mb-3 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-teal-400" />
+              <label className="mb-1 block text-xs font-medium text-slate-300">Password</label>
+              <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="********" className="mb-3 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-teal-400" />
+              {err && <div className="mb-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{err}</div>}
+              <button onClick={submit} className="w-full rounded-lg bg-teal-500 py-2.5 text-sm font-semibold text-white hover:bg-teal-400">Sign in</button>
+            </div>
+            <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900/50 p-4 text-xs text-slate-400">
+              <div className="mb-2 font-semibold text-slate-300">Demo logins (tap to fill)</div>
+              <button onClick={() => fill("sandeep@auditoria.ai", "admin123")} className="mb-2 flex w-full items-center justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2 text-left hover:bg-slate-700">
+                <span><span className="font-medium text-slate-200">PS Admin</span><br />sandeep@auditoria.ai / admin123</span>
+                <span className="whitespace-nowrap text-teal-400">Use &rarr;</span>
+              </button>
+              <button onClick={() => fill("ap@netflix.com", "customer123")} className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2 text-left hover:bg-slate-700">
+                <span><span className="font-medium text-slate-200">Customer</span><br />ap@netflix.com / customer123</span>
+                <span className="whitespace-nowrap text-teal-400">Use &rarr;</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      );
+    }
+
+    function AppBar({ user, onHome, onLogout, showHome, homeLabel }) {
+      return (
+        <div className="flex items-center justify-between bg-slate-950 px-5 py-2.5">
+          <div className="flex items-center gap-3">
+            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-teal-500 text-sm font-bold text-white">A</div>
+            <span className="text-sm font-semibold text-white">Implementation Command Center</span>
+            {showHome && <button onClick={onHome} className="ml-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700">&larr; {homeLabel}</button>}
+          </div>
+          <div className="flex items-center gap-3">
+            <span className="hidden text-xs text-slate-400 sm:block">{user.name} &middot; {user.email}</span>
+            <button onClick={onLogout} className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700">Sign out</button>
+          </div>
+        </div>
+      );
+    }
+
+    function AdminLanding({ name, onOpen }) {
+      const atRisk = PORTFOLIO.filter((c) => c.health === "at-risk").length;
+      const goLiveSoon = PORTFOLIO.filter((c) => ["UAT", "Go-Live"].includes(c.phase)).length;
+      const openItems = PORTFOLIO.reduce((n, c) => n + c.open, 0);
+      const kpis = [
+        { label: "Active implementations", value: PORTFOLIO.length },
+        { label: "At risk", value: atRisk },
+        { label: "Nearing go-live", value: goLiveSoon },
+        { label: "Open customer items", value: openItems },
+      ];
+      return (
+        <div className="min-h-screen bg-slate-50">
+          <main className="mx-auto max-w-6xl px-6 py-8">
+            <h1 className="text-2xl font-bold text-slate-900">Welcome back, {name}</h1>
+            <p className="text-sm text-slate-500">Your active implementation portfolio</p>
+            <div className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{kpis.map((k) => <Stat key={k.label} label={k.label} value={k.value} />)}</div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {PORTFOLIO.map((c) => (
+                <button key={c.name} onClick={onOpen} className="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-teal-400 hover:shadow-md">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2"><Building2 size={18} className="text-slate-400" /><span className="font-semibold text-slate-900">{c.name}</span></div>
+                    <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + HEALTH[c.health]}>{c.health}</span>
+                  </div>
+                  <div className="mt-3 text-xs text-slate-400">{c.erp}</div>
+                  <div className="mt-0.5 text-sm font-medium text-teal-700">{c.phase}</div>
+                  <div className="mt-3 flex flex-wrap gap-1">{c.products.map((p) => <span key={p} className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{p}</span>)}</div>
+                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{c.open} open items</span><span className="font-medium text-teal-700">Open &rarr;</span></div>
+                </button>
+              ))}
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    function CustomerLanding({ name, onOpen }) {
+      const days = Math.ceil((new Date("2026-08-15") - new Date("2026-06-14")) / 86400000);
+      return (
+        <div className="min-h-screen bg-gradient-to-b from-teal-50/60 to-slate-50">
+          <main className="mx-auto max-w-3xl px-6 py-12">
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
+              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-600 text-xl font-bold text-white">A</div>
+              <h1 className="text-2xl font-bold text-slate-900">Welcome back, {name}</h1>
+              <p className="mt-1 text-sm text-slate-500">Your AP automation implementation with Auditoria, all in one place.</p>
+              <div className="my-6 grid grid-cols-3 gap-3">
+                <Stat label="Current phase" value="Design & Config" />
+                <Stat label="Progress" value="31%" />
+                <Stat label="To go-live" value={days + " days"} />
+              </div>
+              <div className="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Next up: <strong>Configuration sign-off</strong> &mdash; and 1 item needs your attention.</div>
+              <button onClick={onOpen} className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-700">Enter your command center <ArrowRight size={16} /></button>
+            </div>
+          </main>
+        </div>
+      );
+    }
+
+    function App() {
+      const [user, setUser] = useState(null);
+      const [entered, setEntered] = useState(false);
+      const [schedule, setSchedule] = useState(SCHED_SEED);
+      const [issues, setIssues] = useState(ISSUE_SEED);
+      const [plan, setPlan] = useState(null);
+
+      const role = user && user.role === "admin" ? "ps" : "customer";
+      const otherRole = role === "ps" ? "customer" : "ps";
+      const patch = (id, fn) => setSchedule((rs) => rs.map((r) => (r.id === id ? fn(r) : r)));
+      const schedActions = {
+        create: (req) => setSchedule((rs) => [req, ...rs]),
+        accept: (id, slotId) => patch(id, (r) => ({ ...r, status: "accepted_pending_ack", acceptance: { slotId, by: role }, actor: r.proposer })),
+        acknowledge: (id) => patch(id, (r) => ({ ...r, status: "confirmed", confirmedSlot: r.acceptance.slotId, actor: null })),
+        reject: (id) => patch(id, (r) => ({ ...r, status: "proposed", acceptance: null, actor: otherRole })),
+        decline: (id) => patch(id, (r) => ({ ...r, status: "declined", actor: null })),
+        counter: (id, dt) => patch(id, (r) => ({ ...r, proposer: role, status: "proposed", acceptance: null, actor: otherRole, slots: [...r.slots.map((s) => ({ ...s, state: "rejected" })), { id: nid(), dt: new Date(dt).toISOString(), by: role, state: "open" }] })),
+      };
+      const ipatch = (id, fn) => setIssues((xs) => xs.map((i) => (i.id === id ? fn(i) : i)));
+      const issueActions = {
+        create: (it) => setIssues((xs) => [it, ...xs]),
+        comment: (id, text) => ipatch(id, (i) => ({ ...i, comments: [...i.comments, { by: role, text }] })),
+        status: (id, s) => ipatch(id, (i) => ({ ...i, status: s })),
+        ref: (id, v) => ipatch(id, (i) => ({ ...i, jiraRef: v })),
+      };
+
+      if (!user) return <Login onLogin={(u) => { setUser(u); setEntered(false); }} />;
+
+      const logout = () => { setUser(null); setEntered(false); };
+      const home = () => setEntered(false);
+      const isAdmin = user.role === "admin";
+
+      return (
+        <div>
+          <AppBar user={user} onHome={home} onLogout={logout} showHome={entered} homeLabel={isAdmin ? "Portfolio" : "Home"} />
+          {isAdmin
+            ? (entered ? <AdminView schedule={schedule} schedActions={schedActions} issues={issues} issueActions={issueActions} plan={plan} setPlan={setPlan} /> : <AdminLanding name={user.name} onOpen={() => setEntered(true)} />)
+            : (entered ? <CustomerApp schedule={schedule} schedActions={schedActions} issues={issues} issueActions={issueActions} plan={plan} /> : <CustomerLanding name={user.name} onOpen={() => setEntered(true)} />)}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+  </script>
+</body>
+</html>
