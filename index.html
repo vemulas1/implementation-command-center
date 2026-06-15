@@ -5,13 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Implementation Command Center — Preview</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = { theme: { extend: { boxShadow: {
+      soft: '0 1px 2px rgba(15,23,42,.04), 0 14px 36px -18px rgba(15,23,42,.20)',
+      lift: '0 10px 30px -10px rgba(13,148,136,.45)',
+    } } } };
+  </script>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <style> body { font-family: 'Inter', system-ui, sans-serif; } </style>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; }
+    .font-display { font-family: 'Sora', 'Inter', sans-serif; letter-spacing: -0.015em; }
+    .auth-bg {
+      background:
+        radial-gradient(900px 520px at 12% -5%, rgba(13,148,136,.28), transparent 60%),
+        radial-gradient(760px 560px at 105% 105%, rgba(45,212,191,.18), transparent 55%),
+        linear-gradient(160deg, #0b1220 0%, #0f172a 55%, #042f2e 100%);
+    }
+    .lift { transition: transform .18s ease, box-shadow .18s ease; }
+    .lift:hover { transform: translateY(-3px); box-shadow: 0 18px 40px -20px rgba(15,23,42,.28); }
+    .fade-up { animation: fadeUp .5s cubic-bezier(.2,.7,.2,1) both; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .fade-up { animation: none; } .lift { transition: none; } }
+  </style>
 </head>
 <body>
   <div id="root"></div>
@@ -605,8 +626,8 @@
     ];
     const HEALTH = { "on-track": "bg-green-100 text-green-700", "watch": "bg-amber-100 text-amber-700", "at-risk": "bg-red-100 text-red-700" };
 
-    function Stat({ label, value }) {
-      return (<div className="rounded-xl border border-slate-200 bg-white p-4"><div className="text-xl font-bold text-slate-900">{value}</div><div className="text-xs text-slate-500">{label}</div></div>);
+    function Stat({ label, value, accent }) {
+      return (<div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-soft"><div className={"font-display text-2xl font-bold " + (accent || "text-slate-900")}>{value}</div><div className="mt-0.5 text-xs font-medium text-slate-500">{label}</div></div>);
     }
 
     function Login({ onLogin }) {
@@ -620,30 +641,30 @@
       };
       const fill = (e, p) => { setEmail(e); setPw(p); setErr(""); };
       return (
-        <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-950 via-slate-900 to-teal-950 px-4 py-10">
-          <div className="w-full max-w-sm">
-            <div className="mb-6 text-center">
-              <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-500 text-xl font-bold text-white">A</div>
-              <h1 className="text-lg font-bold text-white">Implementation Command Center</h1>
-              <p className="text-xs text-slate-400">Sign in to continue</p>
+        <div className="auth-bg flex min-h-screen items-center justify-center px-4 py-10">
+          <div className="w-full max-w-sm fade-up">
+            <div className="mb-7 text-center">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-teal-600 text-2xl font-bold text-white shadow-lg shadow-teal-900/40">A</div>
+              <h1 className="font-display text-xl font-bold text-white">Implementation Command Center</h1>
+              <p className="mt-1 text-sm text-teal-200/70">Run every implementation from one place.</p>
             </div>
-            <div className="rounded-2xl border border-slate-700 bg-slate-900/80 p-6">
-              <label className="mb-1 block text-xs font-medium text-slate-300">Email</label>
-              <input value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="you@company.com" className="mb-3 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-teal-400" />
-              <label className="mb-1 block text-xs font-medium text-slate-300">Password</label>
-              <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="********" className="mb-3 w-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm text-white outline-none focus:border-teal-400" />
-              {err && <div className="mb-3 rounded-lg bg-red-500/10 px-3 py-2 text-xs text-red-300">{err}</div>}
-              <button onClick={submit} className="w-full rounded-lg bg-teal-500 py-2.5 text-sm font-semibold text-white hover:bg-teal-400">Sign in</button>
+            <div className="rounded-2xl border border-white/10 bg-white p-6 shadow-soft">
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Email</label>
+              <input value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="you@company.com" className="mb-3 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100" />
+              <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Password</label>
+              <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} onKeyDown={(e) => e.key === "Enter" && submit()} placeholder="********" className="mb-4 w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:bg-white focus:ring-2 focus:ring-teal-100" />
+              {err && <div className="mb-3 rounded-lg bg-red-50 px-3 py-2 text-xs text-red-600">{err}</div>}
+              <button onClick={submit} className="w-full rounded-lg bg-gradient-to-r from-teal-600 to-teal-500 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:from-teal-500 hover:to-teal-400">Sign in</button>
             </div>
-            <div className="mt-4 rounded-xl border border-slate-700 bg-slate-900/50 p-4 text-xs text-slate-400">
-              <div className="mb-2 font-semibold text-slate-300">Demo logins (tap to fill)</div>
-              <button onClick={() => fill("sandeep@auditoria.ai", "admin123")} className="mb-2 flex w-full items-center justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2 text-left hover:bg-slate-700">
-                <span><span className="font-medium text-slate-200">PS Admin</span><br />sandeep@auditoria.ai / admin123</span>
-                <span className="whitespace-nowrap text-teal-400">Use &rarr;</span>
+            <div className="mt-4 rounded-xl border border-white/10 bg-white/5 p-4 text-xs backdrop-blur">
+              <div className="mb-2 font-semibold text-teal-100/80">Demo logins — tap to fill</div>
+              <button onClick={() => fill("sandeep@auditoria.ai", "admin123")} className="mb-2 flex w-full items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2 text-left text-slate-300 transition hover:bg-white/10">
+                <span><span className="font-medium text-white">PS Admin</span><br />sandeep@auditoria.ai / admin123</span>
+                <span className="whitespace-nowrap text-teal-300">Use &rarr;</span>
               </button>
-              <button onClick={() => fill("ap@netflix.com", "customer123")} className="flex w-full items-center justify-between gap-2 rounded-lg bg-slate-800 px-3 py-2 text-left hover:bg-slate-700">
-                <span><span className="font-medium text-slate-200">Customer</span><br />ap@netflix.com / customer123</span>
-                <span className="whitespace-nowrap text-teal-400">Use &rarr;</span>
+              <button onClick={() => fill("ap@netflix.com", "customer123")} className="flex w-full items-center justify-between gap-2 rounded-lg bg-white/5 px-3 py-2 text-left text-slate-300 transition hover:bg-white/10">
+                <span><span className="font-medium text-white">Customer</span><br />ap@netflix.com / customer123</span>
+                <span className="whitespace-nowrap text-teal-300">Use &rarr;</span>
               </button>
             </div>
           </div>
@@ -653,15 +674,15 @@
 
     function AppBar({ user, onHome, onLogout, showHome, homeLabel }) {
       return (
-        <div className="flex items-center justify-between bg-slate-950 px-5 py-2.5">
+        <div className="flex items-center justify-between border-b border-white/5 bg-slate-950 px-5 py-2.5">
           <div className="flex items-center gap-3">
-            <div className="flex h-7 w-7 items-center justify-center rounded-md bg-teal-500 text-sm font-bold text-white">A</div>
-            <span className="text-sm font-semibold text-white">Implementation Command Center</span>
-            {showHome && <button onClick={onHome} className="ml-1 rounded-md bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-700">&larr; {homeLabel}</button>}
+            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gradient-to-br from-teal-400 to-teal-600 text-sm font-bold text-white">A</div>
+            <span className="font-display text-sm font-semibold text-white">Implementation Command Center</span>
+            {showHome && <button onClick={onHome} className="ml-1 rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-white/20">&larr; {homeLabel}</button>}
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden text-xs text-slate-400 sm:block">{user.name} &middot; {user.email}</span>
-            <button onClick={onLogout} className="rounded-md bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700">Sign out</button>
+            <button onClick={onLogout} className="rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/20">Sign out</button>
           </div>
         </div>
       );
@@ -672,28 +693,41 @@
       const goLiveSoon = PORTFOLIO.filter((c) => ["UAT", "Go-Live"].includes(c.phase)).length;
       const openItems = PORTFOLIO.reduce((n, c) => n + c.open, 0);
       const kpis = [
-        { label: "Active implementations", value: PORTFOLIO.length },
-        { label: "At risk", value: atRisk },
-        { label: "Nearing go-live", value: goLiveSoon },
-        { label: "Open customer items", value: openItems },
+        { label: "Active implementations", value: PORTFOLIO.length, icon: Layers, chip: "bg-teal-50 text-teal-600" },
+        { label: "At risk", value: atRisk, icon: AlertCircle, chip: "bg-red-50 text-red-600" },
+        { label: "Nearing go-live", value: goLiveSoon, icon: CalendarDays, chip: "bg-indigo-50 text-indigo-600" },
+        { label: "Open customer items", value: openItems, icon: ListChecks, chip: "bg-amber-50 text-amber-600" },
       ];
+      const AVATAR = ["bg-teal-100 text-teal-700", "bg-indigo-100 text-indigo-700", "bg-amber-100 text-amber-700", "bg-rose-100 text-rose-700", "bg-sky-100 text-sky-700", "bg-violet-100 text-violet-700"];
       return (
-        <div className="min-h-screen bg-slate-50">
-          <main className="mx-auto max-w-6xl px-6 py-8">
-            <h1 className="text-2xl font-bold text-slate-900">Welcome back, {name}</h1>
-            <p className="text-sm text-slate-500">Your active implementation portfolio</p>
-            <div className="my-6 grid grid-cols-2 gap-3 sm:grid-cols-4">{kpis.map((k) => <Stat key={k.label} label={k.label} value={k.value} />)}</div>
+        <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100/60">
+          <main className="mx-auto max-w-6xl px-6 py-9 fade-up">
+            <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">Professional Services</p>
+            <h1 className="font-display text-3xl font-bold text-slate-900">Welcome back, {name}</h1>
+            <p className="mt-1 text-sm text-slate-500">Your active implementation portfolio at a glance.</p>
+            <div className="my-7 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {kpis.map((k) => (
+                <div key={k.label} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-soft">
+                  <div className={"mb-2 flex h-8 w-8 items-center justify-center rounded-lg " + k.chip}><k.icon size={16} /></div>
+                  <div className="font-display text-2xl font-bold text-slate-900">{k.value}</div>
+                  <div className="text-xs font-medium text-slate-500">{k.label}</div>
+                </div>
+              ))}
+            </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {PORTFOLIO.map((c) => (
-                <button key={c.name} onClick={onOpen} className="rounded-xl border border-slate-200 bg-white p-5 text-left transition hover:border-teal-400 hover:shadow-md">
+              {PORTFOLIO.map((c, i) => (
+                <button key={c.name} onClick={onOpen} className="lift group rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-soft hover:border-teal-300">
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2"><Building2 size={18} className="text-slate-400" /><span className="font-semibold text-slate-900">{c.name}</span></div>
+                    <div className="flex items-center gap-2.5">
+                      <div className={"flex h-9 w-9 items-center justify-center rounded-xl font-display text-sm font-bold " + AVATAR[i % AVATAR.length]}>{c.name.slice(0, 2).toUpperCase()}</div>
+                      <span className="font-display font-semibold text-slate-900">{c.name}</span>
+                    </div>
                     <span className={"rounded-full px-2 py-0.5 text-xs font-medium " + HEALTH[c.health]}>{c.health}</span>
                   </div>
                   <div className="mt-3 text-xs text-slate-400">{c.erp}</div>
                   <div className="mt-0.5 text-sm font-medium text-teal-700">{c.phase}</div>
                   <div className="mt-3 flex flex-wrap gap-1">{c.products.map((p) => <span key={p} className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{p}</span>)}</div>
-                  <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{c.open} open items</span><span className="font-medium text-teal-700">Open &rarr;</span></div>
+                  <div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs text-slate-500"><span>{c.open} open items</span><span className="font-medium text-teal-700 group-hover:underline">Open &rarr;</span></div>
                 </button>
               ))}
             </div>
@@ -705,19 +739,23 @@
     function CustomerLanding({ name, onOpen }) {
       const days = Math.ceil((new Date("2026-08-15") - new Date("2026-06-14")) / 86400000);
       return (
-        <div className="min-h-screen bg-gradient-to-b from-teal-50/60 to-slate-50">
-          <main className="mx-auto max-w-3xl px-6 py-12">
-            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center">
-              <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-teal-600 text-xl font-bold text-white">A</div>
-              <h1 className="text-2xl font-bold text-slate-900">Welcome back, {name}</h1>
-              <p className="mt-1 text-sm text-slate-500">Your AP automation implementation with Auditoria, all in one place.</p>
-              <div className="my-6 grid grid-cols-3 gap-3">
-                <Stat label="Current phase" value="Design & Config" />
-                <Stat label="Progress" value="31%" />
-                <Stat label="To go-live" value={days + " days"} />
+        <div className="min-h-screen bg-gradient-to-b from-teal-50/70 to-slate-50">
+          <main className="mx-auto max-w-3xl px-6 py-14 fade-up">
+            <div className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-soft">
+              <div className="h-2 bg-gradient-to-r from-teal-500 via-teal-400 to-emerald-400" />
+              <div className="p-9 text-center">
+                <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-teal-400 to-teal-600 text-2xl font-bold text-white shadow-lg shadow-teal-900/20">A</div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-teal-600">Auditoria &times; {name.replace(" AP", "")}</p>
+                <h1 className="font-display text-3xl font-bold text-slate-900">Welcome back</h1>
+                <p className="mt-2 text-sm text-slate-500">Your AP automation rollout with Auditoria &mdash; progress, plan, and what's next, all in one place.</p>
+                <div className="my-7 grid grid-cols-3 gap-3">
+                  <Stat label="Current phase" value="Design" accent="text-slate-900" />
+                  <Stat label="Progress" value="31%" accent="text-teal-600" />
+                  <Stat label="To go-live" value={days + "d"} accent="text-slate-900" />
+                </div>
+                <div className="mb-6 flex items-center justify-center gap-2 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800"><AlertCircle size={16} /> Next up: <strong>Configuration sign-off</strong> &mdash; 1 item needs you.</div>
+                <button onClick={onOpen} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-teal-600 to-teal-500 px-7 py-3 text-sm font-semibold text-white shadow-lift transition hover:from-teal-500 hover:to-teal-400">Enter your command center <ArrowRight size={16} /></button>
               </div>
-              <div className="mb-6 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-800">Next up: <strong>Configuration sign-off</strong> &mdash; and 1 item needs your attention.</div>
-              <button onClick={onOpen} className="inline-flex items-center gap-2 rounded-lg bg-teal-600 px-6 py-3 text-sm font-semibold text-white hover:bg-teal-700">Enter your command center <ArrowRight size={16} /></button>
             </div>
           </main>
         </div>
